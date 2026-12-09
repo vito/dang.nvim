@@ -11,6 +11,8 @@
   (implements_token)
   (enum_token)
   (scalar_token)
+  (fragment_token)
+  (depth_token)
   (if_token)
   (else_token)
   (break_token)
@@ -24,6 +26,9 @@
   (catch_token)
   (rescue_token)
   (raise_token)
+  (emit_token)
+  (emits_token)
+  (handle_token)
   (return_token)
 
   (and_token)
@@ -31,6 +36,8 @@
 ] @keyword
 
 (self_keyword) @variable.builtin
+;; `self { ... }` in a type body groups its static members.
+(self_block_decl (self_token) @keyword)
 
 ;; Literals
 ;; Strings are captured piecewise, so expressions interpolated with `${...}`
@@ -86,6 +93,9 @@
 [
   (equal_token)
   (plus_equal_token)
+  (minus_equal_token)
+  (star_equal_token)
+  (slash_equal_token)
   (double_interro_token)
   (bang_token)
   (arrow_token)
@@ -98,8 +108,19 @@
 ] @operator
 
 (unary_expr "!" @operator)
+(unary_expr "-" @operator)
+(inline_fragment "!" @operator)
+(union_decl "=" @operator)
+;; Generic type parameters may be marked covariant (+a) or contravariant (-a).
+(variance_mark) @operator
 
 ["{{" "}}" "{" "}" "[" "]" "(" ")"] @punctuation.bracket
+;; The `(` of a call and the `[` of type arguments or an index are tokens of
+;; their own, as they must touch what precedes them.
+[
+  (immediate_paren)
+  (immediate_bracket)
+] @punctuation.bracket
 
 [
   (comma_token)
@@ -107,6 +128,7 @@
   (dot_token)
   (colon_token)
 ] @punctuation.delimiter
+(field_selection "." @punctuation.delimiter)
 
 ["@" "|"] @punctuation.special
 
@@ -159,6 +181,8 @@
 ;; Key-value pairs
 (key_value
   (word_token) @property)
+(key_value
+  (raw_word_token) @property)
 
 ;; Built-in functions
 ((call
@@ -175,6 +199,16 @@
 ;; Object selection
 (field_selection
   (id) @property)
+(object_type_field
+  key: (id) @property)
+;; A reserved word written as a field or key name (`{{ rescue }}`) is a name,
+;; not a keyword.
+(field_selection
+  (reserved_name (_) @property))
+(key_value
+  (reserved_name (_) @property))
+(object_type_field
+  (reserved_name (_) @property))
 
 ;; Error
 (ERROR) @error
@@ -209,6 +243,21 @@
 (object_decl (symbol) @type)
 (implements (symbol) @type)
 (interface_decl (symbol) @type)
+(union_decl (symbol) @type)
 (enum_decl (symbol) @type)
 (enum_decl (caps_symbol) @property)
 (scalar_decl (symbol) @type)
+;; The type of an inline fragment: `... on Type {{ ... }}`.
+(inline_fragment type_name: (symbol) @type)
+
+;; Named fragments: `fragment Name on Type {{ ... }}`, spread as `...Name`.
+;; Fragment names are type-level names, so they highlight like the types they
+;; select from.
+(fragment_decl name: (symbol) @type)
+(fragment_decl type_name: (symbol) @type)
+(fragment_spread name: (symbol) @type)
+
+;; Generics: a type parameter (`[a, +b: Ordered]`) and a type variable in a
+;; type (`[a]!`) are types.
+(type_param name: (word_token) @type)
+(type_variable) @type

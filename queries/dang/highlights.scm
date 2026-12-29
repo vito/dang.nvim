@@ -38,6 +38,8 @@
 (self_keyword) @variable.builtin
 ;; `self { ... }` in a type body groups its static members.
 (self_block_decl (self_token) @keyword)
+;; `extend` is a keyword only in `extend type`; elsewhere it is a name.
+(extend_decl (extend_token) @keyword)
 
 ;; Literals
 ;; Strings are captured piecewise, so expressions interpolated with `${...}`
@@ -111,7 +113,8 @@
 (unary_expr "-" @operator)
 (inline_fragment "!" @operator)
 (union_decl "=" @operator)
-;; Generic type parameters may be marked covariant (+a) or contravariant (-a).
+;; Generic type parameters may be marked covariant (+a), contravariant (-a) or
+;; invariant (=a).
 (variance_mark) @operator
 
 ["{{" "}}" "{" "}" "[" "]" "(" ")"] @punctuation.bracket
@@ -241,6 +244,8 @@
 
 ;; Type definitions
 (object_decl (symbol) @type)
+;; `extend type Outer.Inner`: every part of a nested type's name.
+(extended_name (symbol) @type)
 (implements (symbol) @type)
 (interface_decl (symbol) @type)
 (union_decl (symbol) @type)
